@@ -58,43 +58,70 @@ public class OrderSummary {
   public static String summarize(String customer, String[] itemNames, double[] itemPrices) {
     // TODO (Slide Statements, 13.6): these three declarations are a long way from
     //      the code that first uses them. Slide each one down to its first use.
-    double subtotal = 0.0;
-    int premiumCount = 0;
+
+    final double DISCOUNT_THRESHOLD = 200.0;
+    final double DISCOUNT_PERCENTAGE = 0.10;
+    final double TAX = 0.13;
+
     double discount = 0.0;
 
-    // TODO (Split Loop, 13.5): this single loop does two unrelated jobs —
+    //      (Split Loop, 13.5): this single loop does two unrelated jobs —
     //      accumulating the subtotal and counting premium items. Split it into
     //      two loops, then consider Extract Method (13.2) on each one.
-    for (int i = 0; i < itemPrices.length; i++) {
-      subtotal += itemPrices[i];
-      if (itemPrices[i] >= 100.0) {
-        premiumCount++;
-      }
-    }
+    double subtotal = 0.0;
+    subtotal = calculateSubtotal(itemPrices, subtotal);
 
-    // TODO: replace the magic numbers below with named constants.
-    if (subtotal > 200.0) {
-      discount = subtotal * 0.10;
+    int premiumCount = 0;
+    premiumCount = updatePremium(itemPrices, premiumCount);
+
+    // replace the magic numbers below with named constants.
+    if (subtotal > DISCOUNT_THRESHOLD) {
+      discount = subtotal * DISCOUNT_PERCENTAGE;
     }
     double taxable = subtotal - discount;
-    double tax = taxable * 0.13;
+    double tax = taxable * TAX;
     double total = taxable + tax;
 
     // TODO (Extract Method, 13.2): everything from here down is one job —
     //      formatting the report. Pull it out into its own well-named method
     //      (and the per-item line into a second one).
+    StringBuilder report = createReport(customer, itemNames, itemPrices, premiumCount, subtotal, discount, tax, total);
+    return report.toString();
+  }
+
+  private static StringBuilder createReport(String customer, String[] itemNames, double[] itemPrices, int premiumCount, double subtotal, double discount, double tax, double total) {
     StringBuilder report = new StringBuilder();
     report.append("Order summary for ").append(customer).append("\n");
     report.append("----------------------\n");
-    for (int i = 0; i < itemNames.length; i++) {
-      report.append(String.format(Locale.US, "%s: $%.2f\n", itemNames[i], itemPrices[i]));
-    }
+    appendItems(itemNames, itemPrices, report);
     report.append(String.format(Locale.US, "Items: %d\n", itemNames.length));
     report.append(String.format(Locale.US, "Premium items: %d\n", premiumCount));
     report.append(String.format(Locale.US, "Subtotal: $%.2f\n", subtotal));
     report.append(String.format(Locale.US, "Discount: $%.2f\n", discount));
     report.append(String.format(Locale.US, "Tax: $%.2f\n", tax));
     report.append(String.format(Locale.US, "Total: $%.2f", total));
-    return report.toString();
+    return report;
+  }
+
+  private static void appendItems(String[] itemNames, double[] itemPrices, StringBuilder report) {
+    for (int i = 0; i < itemNames.length; i++) {
+      report.append(String.format(Locale.US, "%s: $%.2f\n", itemNames[i], itemPrices[i]));
+    }
+  }
+
+  private static int updatePremium(double[] itemPrices, int premiumCount) {
+    for (int i = 0; i < itemPrices.length; i++) {
+      if (itemPrices[i] >= 100.0) {
+        premiumCount++;
+      }
+    }
+    return premiumCount;
+  }
+
+  private static double calculateSubtotal(double[] itemPrices, double subtotal) {
+    for (int i = 0; i < itemPrices.length; i++) {
+      subtotal += itemPrices[i];
+    }
+    return subtotal;
   }
 }
